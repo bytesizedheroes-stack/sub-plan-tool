@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Ms. McCollum — Sub Plan Tool</title>
+<style>
+  :root {
+    --bg:        #ffffff;
+    --bg2:       #f5f5f4;
+    --bg3:       #eeece9;
+    --bg-info:   #eff6ff;
+    --bg-success:#f0fdf4;
+    --bg-warn:   #fffbeb;
+    --bg-danger: #fef2f2;
+    --text:      #1a1a1a;
+    --text2:     #555555;
+    --text3:     #888888;
+    --text-info: #1e40af;
+    --text-succ: #166534;
+    --text-warn: #92400e;
+    --text-dang: #991b1b;
+    --border:    #e2e0db;
+    --border2:   #d0cdc7;
+    --border3:   #b8b5ae;
+    --radius-sm: 6px;
+    --radius:    8px;
+    --radius-lg: 12px;
+    --font: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: var(--font); font-size: 14px; color: var(--text); background: var(--bg); padding: 1.5rem; }
+  h3 { font-size: 15px; font-weight: 600; margin: 0 0 12px; }
+
+  /* ── Tabs ── */
+  .tabs { display: flex; border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; margin-bottom: 1.25rem; }
+  .tab { flex: 1; padding: 11px 16px; font-size: 14px; font-weight: 500; cursor: pointer; background: var(--bg2); color: var(--text2); border: none; border-right: 1px solid var(--border); text-align: center; font-family: var(--font); transition: background .15s, color .15s; }
+  .tab:last-child { border-right: none; }
+  .tab:hover { background: var(--bg); color: var(--text); }
+  .tab.active { background: var(--bg); color: var(--text); font-weight: 600; }
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  /* ── Vault layout ── */
+  .vault-layout { display: grid; grid-template-columns: 230px 1fr; border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; background: var(--bg); min-height: 500px; }
+  .sidebar { border-right: 1px solid var(--border); background: var(--bg2); }
+  .sidebar-header { padding: 12px 14px; border-bottom: 1px solid var(--border); font-weight: 600; font-size: 13px; color: var(--text2); background: var(--bg3); }
+  .grade-group { border-bottom: 1px solid var(--border); }
+  .grade-label { padding: 9px 14px; font-weight: 600; font-size: 13px; color: var(--text); background: var(--bg2); }
+  .course-item { padding: 7px 14px 7px 26px; font-size: 13px; color: var(--text2); cursor: pointer; display: flex; align-items: center; gap: 6px; border-left: 2px solid transparent; transition: background .12s; }
+  .course-item:hover { background: var(--bg); color: var(--text); }
+  .course-item.active { background: var(--bg); color: var(--text); font-weight: 600; border-left-color: #3b82f6; }
+  .course-name { flex: 1; min-width: 0; }
+  .vcontent { padding: 1.25rem; }
+
+  /* ── Content header ── */
+  .content-header { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 1rem; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
+  .content-title { font-size: 16px; font-weight: 600; }
+  .qinfo { font-size: 12px; color: var(--text2); margin-top: 2px; }
+
+  /* ── Buttons ── */
+  .btn { padding: 6px 14px; font-size: 13px; cursor: pointer; border-radius: var(--radius); border: 1px solid var(--border2); background: var(--bg); color: var(--text); font-family: var(--font); transition: background .12s; }
+  .btn:hover { background: var(--bg2); }
+  .btn-primary { background: var(--text); color: var(--bg); border-color: var(--text); }
+  .btn-primary:hover { opacity: 0.85; }
+  .btn-sm { padding: 4px 10px; font-size: 12px; }
+  .btn-danger { color: var(--text-dang); border-color: #fca5a5; }
+  .btn-danger:hover { background: var(--bg-danger); }
+  .btn-generate { width: 100%; padding: 13px; font-size: 15px; font-weight: 600; cursor: pointer; background: #1a1a1a; color: #fff; border: none; border-radius: var(--radius-lg); margin-top: 4px; font-family: var(--font); transition: opacity .15s; }
+  .btn-generate:hover { opacity: 0.85; }
+
+  /* ── Badges ── */
+  .badge { font-size: 11px; padding: 2px 7px; border-radius: var(--radius-sm); background: var(--bg3); color: var(--text2); white-space: nowrap; flex-shrink: 0; }
+  .badge-q13 { font-size: 11px; padding: 2px 7px; border-radius: var(--radius-sm); background: var(--bg-info); color: var(--text-info); white-space: nowrap; flex-shrink: 0; }
+  .badge-q24 { font-size: 11px; padding: 2px 7px; border-radius: var(--radius-sm); background: var(--bg-success); color: var(--text-succ); white-space: nowrap; flex-shrink: 0; }
+  .badge-all { font-size: 11px; padding: 2px 7px; border-radius: var(--radius-sm); background: var(--bg-warn); color: var(--text-warn); white-space: nowrap; flex-shrink: 0; }
+
+  /* ── Cards ── */
+  .lesson-grid { display: grid; gap: 10px; }
+  .lesson-card { border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 12px 14px; cursor: pointer; transition: border-color .12s; }
+  .lesson-card:hover { border-color: var(--border3); }
+  .lesson-card-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+  .lesson-card-title { font-weight: 600; font-size: 14px; }
+  .lesson-card-meta { font-size: 12px; color: var(--text2); }
+
+  /* ── Detail ── */
+  .detail-view { display: grid; gap: 1rem; }
+  .field-label { font-size: 12px; color: var(--text2); margin-bottom: 6px; font-weight: 600; }
+  .rendered-content { font-size: 14px; line-height: 1.7; }
+  .rendered-content ul, .rendered-content ol { margin: 2px 0 2px 20px; padding: 0; }
+  .rendered-content li { margin: 1px 0; }
+  .proof-box { background: var(--bg2); border-radius: var(--radius); padding: 10px 12px; font-size: 13px; line-height: 1.7; border: 1px solid var(--border); }
+  .proof-box ul, .proof-box ol { margin: 2px 0 2px 20px; padding: 0; }
+
+  /* ── Forms ── */
+  .form-field { margin-bottom: 14px; }
+  .form-field label { display: block; font-size: 12px; color: var(--text2); margin-bottom: 4px; font-weight: 600; }
+  .form-field input, .form-field select, .form-field textarea, input[type=text], input[type=date], select, textarea {
+    width: 100%; font-family: var(--font); font-size: 14px;
+    border: 1px solid var(--border2); border-radius: var(--radius);
+    padding: 8px 10px; background: var(--bg); color: var(--text);
+    transition: border-color .12s;
+  }
+  input:focus, select:focus, textarea:focus { outline: none; border-color: #3b82f6; }
+  textarea { resize: vertical; min-height: 55px; }
+
+  /* ── Toolbar + rich editor ── */
+  .toolbar { display: flex; gap: 4px; padding: 6px 8px; border: 1px solid var(--border2); border-bottom: none; border-radius: var(--radius) var(--radius) 0 0; background: var(--bg2); }
+  .toolbar button { padding: 3px 9px; font-size: 12px; font-family: var(--font); cursor: pointer; border-radius: 4px; border: 1px solid var(--border); background: var(--bg); color: var(--text); line-height: 1.4; transition: background .1s; }
+  .toolbar button:hover { background: var(--bg3); }
+  .toolbar-sep { width: 1px; background: var(--border); margin: 2px 4px; }
+  .rich-editor { width: 100%; height: 160px; overflow-y: auto; font-family: var(--font); font-size: 14px; border: 1px solid var(--border2); border-radius: 0 0 var(--radius) var(--radius); padding: 8px 10px; background: var(--bg); color: var(--text); outline: none; line-height: 1.7; }
+  .rich-editor.short { height: 100px; }
+  .rich-editor:focus { border-color: #3b82f6; }
+  .rich-editor ul, .rich-editor ol { margin: 2px 0 2px 20px; padding: 0; }
+  .rich-editor li { margin: 1px 0; }
+
+  /* ── Images ── */
+  .upload-area { border: 1px dashed var(--border3); border-radius: var(--radius); padding: 14px; text-align: center; font-size: 13px; color: var(--text2); cursor: pointer; transition: background .12s; }
+  .upload-area:hover { background: var(--bg2); }
+  .image-strip { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+  .image-thumb { width: 90px; height: 68px; object-fit: cover; border-radius: var(--radius); border: 1px solid var(--border); cursor: pointer; }
+  .image-thumb:hover { border-color: var(--border3); }
+  .img-preview-wrap { position: relative; display: inline-block; }
+  .img-remove { position: absolute; top: 2px; right: 2px; background: #fee2e2; color: var(--text-dang); border: none; border-radius: 50%; width: 18px; height: 18px; font-size: 11px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+
+  /* ── Empty / misc ── */
+  .empty-state { text-align: center; padding: 3rem 1rem; color: var(--text2); }
+  .empty-state .big { font-size: 18px; font-weight: 600; color: var(--text); margin-bottom: 8px; }
+  .row-btns { display: flex; gap: 8px; margin-top: 1rem; }
+  .lightbox { position: fixed; inset: 0; background: rgba(0,0,0,0.8); display: flex; align-items: center; justify-content: center; z-index: 100; }
+  .lightbox img { max-width: 90vw; max-height: 90vh; border-radius: var(--radius); }
+  .divider { height: 1px; background: var(--border); margin: 1.25rem 0; }
+
+  /* ── Generator periods ── */
+  .period-card { border: 1px solid var(--border); border-radius: var(--radius-lg); margin-bottom: 10px; overflow: hidden; }
+  .period-header { display: flex; align-items: center; gap: 10px; padding: 10px 14px; background: var(--bg2); border-bottom: 1px solid var(--border); }
+  .period-title { font-weight: 600; font-size: 14px; flex: 1; }
+  .period-time { font-size: 12px; color: var(--text2); }
+  .period-body { padding: 12px 14px; display: grid; gap: 10px; }
+  .tracked-out { padding: 10px 14px; font-size: 13px; color: var(--text2); font-style: italic; }
+  .snippet-preview { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 12px; font-size: 13px; line-height: 1.7; }
+  .snippet-preview ul, .snippet-preview ol { margin: 2px 0 2px 20px; padding: 0; }
+  .snippet-preview.empty { color: var(--text2); font-style: italic; }
+  .toggle { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text2); cursor: pointer; white-space: nowrap; }
+  .no-snippets { font-size: 12px; color: var(--text2); font-style: italic; }
+  .status { font-size: 13px; color: var(--text2); text-align: center; margin-top: 8px; min-height: 18px; }
+
+  /* ── Grow grid ── */
+  .grow { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+  .gfield label { display: block; font-size: 12px; color: var(--text2); margin-bottom: 4px; font-weight: 600; }
+</style>
+</head>
+<body>
+
+<div style="max-width:960px;margin:0 auto;">
+  <div style="margin-bottom:1.5rem;">
+    <div style="font-size:20px;font-weight:700;margin-bottom:2px;">Ms. McCollum — Sub Plan Tool</div>
+    <div style="font-size:13px;color:var(--text2);">Snippet vault &amp; sub plan generator</div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('vault')">Snippet vault</button>
+    <button class="tab" onclick="switchTab('generator')">Sub plan generator</button>
+  </div>
+
+  <!-- VAULT -->
+  <div class="panel active" id="panel-vault">
+    <div class="vault-layout">
+      <div class="sidebar">
+        <div class="sidebar-header">Courses</div>
+        <div id="vnav"></div>
+      </div>
+      <div class="vcontent" id="vcontent">
+        <div class="empty-state"><div class="big">Select a course</div><p>Choose a grade and course to view or add snippets.</p></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- GENERATOR -->
+  <div class="panel" id="panel-generator">
+    <div style="margin-bottom:1.25rem;">
+      <div class="grow">
+        <div class="gfield"><label>Date</label><input type="date" id="planDate" /></div>
+        <div class="gfield"><label>Current quarter</label>
+          <select id="quarter" onchange="pState={};renderPeriods()">
+            <option value="1">Q1</option><option value="2">Q2</option>
+            <option value="3">Q3</option><option value="4" selected>Q4</option>
+          </select>
+        </div>
+      </div>
+      <div class="gfield"><label>Special notes for today (optional)</label><textarea id="specialNotes" placeholder="e.g. Fire drill at 10am, early release at 2:30pm..."></textarea></div>
+    </div>
+    <div class="divider"></div>
+    <h3>Periods</h3>
+    <div id="periods"></div>
+    <div class="divider"></div>
+    <button class="btn-generate" onclick="generate()">Generate sub plans document</button>
+    <div class="status" id="status"></div>
+  </div>
+</div>
+
+<script>
+const GRADES=[
+  {id:'g6',label:'6th grade',courses:[{id:'webdev',label:'Web development (HTML & CSS)',quarters:[1,2,3,4],qclass:'badge-all',qdesc:'All quarters'}]},
+  {id:'g7',label:'7th grade',courses:[
+    {id:'agd',label:'Animation & game design',quarters:[1,3],qclass:'badge-q13',qdesc:'Q1 & Q3'},
+    {id:'mc7',label:'Minecraft coding JavaScript',quarters:[2,4],qclass:'badge-q24',qdesc:'Q2 & Q4'}
+  ]},
+  {id:'g8',label:'8th grade',courses:[
+    {id:'apps',label:'Creating apps with devices',quarters:[1,3],qclass:'badge-q13',qdesc:'Q1 & Q3'},
+    {id:'mc8',label:'Minecraft coding Python',quarters:[2,4],qclass:'badge-q24',qdesc:'Q2 & Q4'}
+  ]},
+];
+const PERIODS=[
+  {id:'p1',label:'1st period',time:'',static:true,staticNote:'Planning period — no students.'},
+  {id:'p2',label:'2nd period — Ridge/Advisory',time:'Advisory',static:true,staticNote:'Ridge Time: students complete missing work in Code.org or Minecraft, or explore Minecraft freely.'},
+  {id:'p3',label:'3rd period',time:'9:54–10:39',gradeId:'g7'},
+  {id:'p4',label:'4th period',time:'10:42–11:27',gradeId:'g7'},
+  {id:'p5',label:'5th period',time:'11:30–12:15',gradeId:'g8'},
+  {id:'p6',label:'6th period',time:'12:18–1:03',gradeId:'g8'},
+  {id:'p7',label:'7th period',time:'1:27–2:12',gradeId:'g6'},
+  {id:'p8',label:'8th period',time:'2:15–3:00',gradeId:'g6'},
+];
+
+// ── Storage (localStorage for standalone) ──
+function loadVault(){try{const r=localStorage.getItem('mcollum-vault-v1');return r?JSON.parse(r):{};}catch(e){return {};}}
+function saveVault(){try{localStorage.setItem('mcollum-vault-v1',JSON.stringify(vault));}catch(e){}}
+
+let vault=loadVault();
+let vState={gradeId:null,courseId:null,view:'list',editingId:null};
+let pendingImages=[];
+let pState={};
+
+function ckey(g,c){return g+'__'+c;}
+function getSnippets(g,c){return vault[ckey(g,c)]||[];}
+
+function switchTab(t){
+  document.querySelectorAll('.tab').forEach((el,i)=>el.classList.toggle('active',['vault','generator'][i]===t));
+  document.querySelectorAll('.panel').forEach(el=>el.classList.remove('active'));
+  document.getElementById('panel-'+t).classList.add('active');
+  if(t==='generator') renderPeriods();
+}
+
+/* ════ VAULT ════ */
+function renderVaultNav(){
+  const nav=document.getElementById('vnav');
+  nav.innerHTML='';
+  GRADES.forEach(g=>{
+    const grp=document.createElement('div');
+    grp.className='grade-group';
+    const gl=document.createElement('div');
+    gl.className='grade-label';gl.textContent=g.label;
+    grp.appendChild(gl);
+    g.courses.forEach(c=>{
+      const ci=document.createElement('div');
+      ci.className='course-item'+(vState.gradeId===g.id&&vState.courseId===c.id?' active':'');
+      const count=getSnippets(g.id,c.id).length;
+      ci.innerHTML=`<span class="course-name">${c.label}</span><span class="${c.qclass}">${c.qdesc}</span>${count?`<span class="badge">${count}</span>`:''}`;
+      ci.onclick=()=>{vState={gradeId:g.id,courseId:c.id,view:'list',editingId:null};renderVault();};
+      grp.appendChild(ci);
+    });
+    nav.appendChild(grp);
+  });
+}
+
+function renderVault(){
+  renderVaultNav();
+  const content=document.getElementById('vcontent');
+  if(!vState.gradeId){content.innerHTML='<div class="empty-state"><div class="big">Select a course</div><p>Choose a grade and course to view or add snippets.</p></div>';return;}
+  const grade=GRADES.find(g=>g.id===vState.gradeId);
+  const course=grade.courses.find(c=>c.id===vState.courseId);
+  const snippets=getSnippets(vState.gradeId,vState.courseId);
+  if(vState.view==='list') vList(content,grade,course,snippets);
+  else if(vState.view==='edit') vEdit(content,grade,course,snippets);
+  else if(vState.view==='detail') vDetail(content,grade,course,snippets);
+}
+
+function vList(content,grade,course,snippets){
+  let h=`<div class="content-header"><div><div class="content-title">${course.label}</div><div class="qinfo">${grade.label} · ${course.qdesc}</div></div><button class="btn btn-primary btn-sm" onclick="vStartNew()">+ Add snippet</button></div>`;
+  if(!snippets.length){h+=`<div class="empty-state"><div class="big">No snippets yet</div><p>Add your first lesson snippet for this course.</p></div>`;}
+  else{
+    h+=`<div class="lesson-grid">`;
+    snippets.forEach((s,i)=>{
+      const ic=(s.images||[]).length;
+      const prev=s.instructions?s.instructions.replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim().substring(0,90):'No instructions yet';
+      h+=`<div class="lesson-card" onclick="vView(${i})"><div class="lesson-card-header"><span class="lesson-card-title">${esc(s.lesson)}</span><div style="display:flex;gap:6px;" onclick="event.stopPropagation()"><button class="btn btn-sm" onclick="vStartEdit(${i})">Edit</button><button class="btn btn-sm btn-danger" onclick="vDelete(${i})">Delete</button></div></div><div class="lesson-card-meta">${ic} image${ic!==1?'s':''} · ${esc(prev)}${prev.length>=90?'…':''}</div></div>`;
+    });
+    h+=`</div>`;
+  }
+  content.innerHTML=h;
+}
+
+function vDetail(content,grade,course,snippets){
+  const s=snippets[vState.editingId];
+  if(!s){vState.view='list';renderVault();return;}
+  const imgs=(s.images||[]).map(img=>`<img class="image-thumb" src="${img}" onclick="vLightbox('${img}')" />`).join('');
+  content.innerHTML=`<div class="content-header"><div><div style="font-size:12px;color:var(--text2);margin-bottom:2px;">${grade.label} · ${course.label}</div><div class="content-title">${esc(s.lesson)}</div></div><div style="display:flex;gap:8px;"><button class="btn btn-sm" onclick="vStartEdit(${vState.editingId})">Edit</button><button class="btn btn-sm" onclick="vState.view='list';vState.editingId=null;renderVault()">Back</button></div></div>
+  <div class="detail-view">
+    <div><div class="field-label">Instructions for substitute</div><div class="rendered-content">${s.instructions||'<em style="color:var(--text2)">None added</em>'}</div></div>
+    ${s.proof?`<div><div class="field-label">Proof of completion</div><div class="proof-box">${s.proof}</div></div>`:''}
+    ${s.notes?`<div><div class="field-label">Special notes</div><div class="rendered-content">${s.notes}</div></div>`:''}
+    ${imgs?`<div><div class="field-label">Canvas screenshots (${s.images.length})</div><div class="image-strip">${imgs}</div></div>`:''}
+  </div>`;
+}
+
+function vEdit(content,grade,course,snippets){
+  const isNew=vState.editingId==='new';
+  const s=isNew?{lesson:'',instructions:'',proof:'',notes:'',images:[]}:{...snippets[vState.editingId]};
+  pendingImages=[...(s.images||[])];
+  const prevs=()=>pendingImages.map((img,i)=>`<div class="img-preview-wrap"><img class="image-thumb" src="${img}"/><button class="img-remove" onclick="vRemoveImg(${i})">x</button></div>`).join('');
+  const tb=(id)=>`<div class="toolbar"><button onmousedown="event.preventDefault();vFmt('${id}','bold')"><b>B</b></button><div class="toolbar-sep"></div><button onmousedown="event.preventDefault();vFmt('${id}','insertUnorderedList')">• List</button><button onmousedown="event.preventDefault();vFmt('${id}','insertOrderedList')">1. List</button><div class="toolbar-sep"></div><button onmousedown="event.preventDefault();vFmt('${id}','removeFormat')">Clear</button></div>`;
+  content.innerHTML=`<div class="content-header"><div class="content-title">${isNew?'New snippet':'Edit snippet'} <span style="font-weight:400;color:var(--text2);font-size:13px;">${course.label}</span></div></div>
+  <div class="form-field"><label>Lesson name</label><input id="vf-lesson" type="text" placeholder="e.g. Lesson 6: Styling text with CSS" value="${esc(s.lesson)}" /></div>
+  <div class="form-field"><label>Instructions for substitute</label>${tb('vf-inst')}<div class="rich-editor" id="vf-inst" contenteditable="true">${s.instructions||''}</div></div>
+  <div class="form-field"><label>Proof of completion</label>${tb('vf-proof')}<div class="rich-editor short" id="vf-proof" contenteditable="true">${s.proof||''}</div></div>
+  <div class="form-field"><label>Special notes (optional)</label>${tb('vf-notes')}<div class="rich-editor short" id="vf-notes" contenteditable="true">${s.notes||''}</div></div>
+  <div class="form-field"><label>Canvas screenshots</label><div class="image-strip" id="vimg-prev">${prevs()}</div><div class="upload-area" onclick="document.getElementById('vimg-up').click()">Click to upload screenshots (PNG, JPG)</div><input type="file" id="vimg-up" accept="image/*" multiple style="display:none" onchange="vImgUpload(event)" /></div>
+  <div class="row-btns"><button class="btn btn-primary" onclick="vSave()">Save snippet</button><button class="btn" onclick="vCancel()">Cancel</button></div>`;
+}
+
+function vFmt(id,cmd){const el=document.getElementById(id);el.focus();document.execCommand(cmd,false,null);}
+function vStartNew(){vState.view='edit';vState.editingId='new';pendingImages=[];renderVault();}
+function vStartEdit(i){vState.view='edit';vState.editingId=i;renderVault();}
+function vView(i){vState.view='detail';vState.editingId=i;renderVault();}
+function vCancel(){if(vState.editingId==='new'){vState.view='list';vState.editingId=null;}else{vState.view='detail';}renderVault();}
+
+async function vSave(){
+  const lesson=document.getElementById('vf-lesson').value.trim();
+  if(!lesson){alert('Please enter a lesson name.');return;}
+  const snippet={lesson,instructions:document.getElementById('vf-inst').innerHTML,proof:document.getElementById('vf-proof').innerHTML,notes:document.getElementById('vf-notes').innerHTML,images:[...pendingImages],updatedAt:new Date().toISOString()};
+  const key=ckey(vState.gradeId,vState.courseId);
+  if(!vault[key])vault[key]=[];
+  const isNew=vState.editingId==='new';
+  if(isNew){vault[key].push(snippet);vState.editingId=vault[key].length-1;}
+  else vault[key][vState.editingId]=snippet;
+  saveVault();
+  vState.view='detail';
+  renderVault();
+}
+
+async function vDelete(i){
+  if(!confirm('Delete this snippet?'))return;
+  vault[ckey(vState.gradeId,vState.courseId)].splice(i,1);
+  saveVault();
+  vState.view='list';vState.editingId=null;renderVault();
+}
+
+function vImgUpload(e){Array.from(e.target.files).forEach(f=>{const r=new FileReader();r.onload=ev=>{pendingImages.push(ev.target.result);vRefreshPrev();};r.readAsDataURL(f);});e.target.value='';}
+function vRemoveImg(i){pendingImages.splice(i,1);vRefreshPrev();}
+function vRefreshPrev(){const w=document.getElementById('vimg-prev');if(!w)return;w.innerHTML=pendingImages.map((img,i)=>`<div class="img-preview-wrap"><img class="image-thumb" src="${img}"/><button class="img-remove" onclick="vRemoveImg(${i})">x</button></div>`).join('');}
+function vLightbox(src){const lb=document.createElement('div');lb.className='lightbox';lb.innerHTML=`<img src="${src}"/>`;lb.onclick=()=>lb.remove();document.body.appendChild(lb);}
+
+/* ════ GENERATOR ════ */
+function getActiveCourse(gradeId,quarter){
+  const grade=GRADES.find(g=>g.id===gradeId);
+  return grade?grade.courses.find(c=>c.quarters.includes(parseInt(quarter)))||null:null;
+}
+
+function renderPeriods(){
+  vault=loadVault(); // refresh from storage so latest snippets show
+  const quarter=document.getElementById('quarter').value;
+  const container=document.getElementById('periods');
+  container.innerHTML='';
+  PERIODS.forEach(p=>{
+    const card=document.createElement('div');
+    card.className='period-card';
+    if(p.static){
+      card.innerHTML=`<div class="period-header"><span class="period-title">${p.label}</span>${p.time?`<span class="period-time">${p.time}</span>`:''}</div><div class="tracked-out">${p.staticNote}</div>`;
+      container.appendChild(card);return;
+    }
+    if(!pState[p.id])pState[p.id]={active:true,snippetIdx:'',extraNotes:''};
+    const ps=pState[p.id];
+    const course=getActiveCourse(p.gradeId,quarter);
+    const grade=GRADES.find(g=>g.id===p.gradeId);
+    const snippets=course?getSnippets(p.gradeId,course.id):[];
+    const snippet=ps.snippetIdx!==''&&snippets[ps.snippetIdx]?snippets[ps.snippetIdx]:null;
+    let bodyHtml='';
+    if(!ps.active){
+      bodyHtml=`<div style="font-size:13px;color:var(--text2);font-style:italic;">Tracked out — no students.</div>`;
+    } else {
+      const courseTag=course?`<span class="${course.qclass}">${course.label}</span>`:`<span style="font-size:12px;color:var(--text2);">No active course this quarter</span>`;
+      let opts='<option value="">— select a snippet —</option>';
+      snippets.forEach((s,i)=>{opts+=`<option value="${i}"${ps.snippetIdx==i?' selected':''}>${esc(s.lesson)}</option>`;});
+      const preview=snippet
+        ?`<div class="snippet-preview">${snippet.instructions||''}${snippet.proof?`<div style="margin-top:8px;font-size:12px;font-weight:600;color:var(--text2);">Proof of completion</div>${snippet.proof}`:''}</div>`
+        :`<div class="snippet-preview empty">Select a snippet to preview instructions.</div>`;
+      const imgCount=snippet?(snippet.images||[]).length:0;
+      bodyHtml=`
+        <div style="display:flex;align-items:center;gap:8px;">${courseTag}</div>
+        ${snippets.length?`
+          <div>
+            <div style="font-size:12px;color:var(--text2);margin-bottom:4px;font-weight:600;">Lesson snippet</div>
+            <select onchange="selectSnippet('${p.id}',this.value)" style="width:100%;">${opts}</select>
+          </div>
+          ${preview}
+          ${imgCount?`<div style="font-size:12px;color:var(--text2);">${imgCount} screenshot${imgCount!==1?'s':''} will appear at the end of this period in the doc.</div>`:''}
+        `:`<div class="no-snippets">No snippets yet for this course — add them in the Vault tab first.</div>`}
+        <div>
+          <label style="display:block;font-size:12px;color:var(--text2);margin-bottom:4px;font-weight:600;">Additional notes for today (optional)</label>
+          <textarea style="width:100%;" placeholder="Anything extra for the sub today..." onchange="pState['${p.id}'].extraNotes=this.value">${esc(ps.extraNotes)}</textarea>
+        </div>`;
+    }
+    card.innerHTML=`<div class="period-header"><span class="period-title">${p.label}</span><span class="period-time">${p.time}</span><label class="toggle"><input type="checkbox" ${ps.active?'checked':''} onchange="toggleP('${p.id}',this.checked)"> Active</label></div><div class="period-body">${bodyHtml}</div>`;
+    container.appendChild(card);
+  });
+}
+
+function toggleP(id,checked){pState[id].active=checked;renderPeriods();}
+function selectSnippet(id,val){pState[id].snippetIdx=val;renderPeriods();}
+
+function fmtDate(val){
+  if(!val)return'';
+  const[y,m,d]=val.split('-');
+  const months=['January','February','March','April','May','June','July','August','September','October','November','December'];
+  const days=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+  const dt=new Date(+y,+m-1,+d);
+  return `${days[dt.getDay()]}, ${months[+m-1]} ${+d}, ${y}`;
+}
+
+function generate(){
+  const dateVal=document.getElementById('planDate').value;
+  const quarter=document.getElementById('quarter').value;
+  const specialNotes=document.getElementById('specialNotes').value.trim();
+  const status=document.getElementById('status');
+  if(!dateVal){status.textContent='Please enter a date.';return;}
+
+  const periodsData=PERIODS.map(p=>{
+    if(p.static)return{label:p.label,time:p.time||'',isStatic:true,staticNote:p.staticNote};
+    const ps=pState[p.id]||{active:true,snippetIdx:'',extraNotes:''};
+    const course=getActiveCourse(p.gradeId,quarter);
+    const grade=GRADES.find(g=>g.id===p.gradeId);
+    const snippets=course?getSnippets(p.gradeId,course.id):[];
+    const snippet=ps.snippetIdx!==''&&snippets[ps.snippetIdx]?snippets[ps.snippetIdx]:null;
+    return{label:p.label,time:p.time,active:ps.active,courseLabel:course?course.label:'',gradeLabel:grade?grade.label:'',lesson:snippet?snippet.lesson:'',instructions:snippet?snippet.instructions:'',proof:snippet?snippet.proof:'',notes:snippet?snippet.notes:'',extraNotes:ps.extraNotes||'',images:snippet?(snippet.images||[]):[]};
+  });
+
+  // Build and download the doc as HTML (print-ready) since we're standalone
+  const docHtml=buildPrintDoc({dateFormatted:fmtDate(dateVal),quarter,specialNotes,periods:periodsData});
+  const blob=new Blob([docHtml],{type:'text/html'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=url;
+  a.download=`SubPlans_${dateVal}.html`;
+  a.click();
+  URL.revokeObjectURL(url);
+  status.textContent='Downloaded! Open the file in Chrome and use File > Print to save as PDF or print.';
+  setTimeout(()=>status.textContent='',6000);
+}
+
+function buildPrintDoc(data){
+  const periods=data.periods.map(p=>{
+    if(p.isStatic){
+      return `<div class="period"><div class="period-head">${p.label}${p.time?' <span class="ptime">'+p.time+'</span>':''}</div><p class="muted">${p.staticNote}</p></div>`;
+    }
+    if(!p.active){
+      return `<div class="period"><div class="period-head">${p.label} <span class="ptime">${p.time}</span>${p.gradeLabel?` <span class="course-tag">${p.gradeLabel}</span>`:''}</div><p class="muted">Tracked out this quarter — no students.</p></div>`;
+    }
+    const imgs=(p.images||[]).length?`<div class="img-section"><div class="sublabel">Canvas screenshots</div><div class="img-row">${p.images.map(img=>`<img src="${img}" class="doc-img"/>`).join('')}</div></div>`:'';
+    return `<div class="period">
+      <div class="period-head">${p.label} <span class="ptime">${p.time}</span>${p.courseLabel?` <span class="course-tag">${p.gradeLabel} · ${p.courseLabel}</span>`:''}</div>
+      ${p.lesson?`<div class="lesson-name">${p.lesson}</div>`:''}
+      ${p.instructions?`<div class="sublabel">Instructions</div><div class="rich">${p.instructions}</div>`:''}
+      ${p.proof?`<div class="sublabel">Proof of completion</div><div class="rich proof-bg">${p.proof}</div>`:''}
+      ${p.notes?`<div class="sublabel">Special notes</div><div class="rich">${p.notes}</div>`:''}
+      ${p.extraNotes?`<div class="sublabel">Additional notes</div><p>${p.extraNotes}</p>`:''}
+      ${imgs}
+    </div>`;
+  }).join('<hr/>');
+
+  return `<!DOCTYPE html><html><head><meta charset="UTF-8"/><title>Sub Plans ${data.dateFormatted}</title>
+  <style>
+    body{font-family:'Segoe UI',Arial,sans-serif;font-size:13px;color:#1a1a1a;margin:0;padding:2rem;}
+    h1{font-size:22px;font-weight:700;margin:0 0 4px;}
+    .subtitle{font-size:14px;font-weight:600;color:#444;margin-bottom:4px;}
+    .qbadge{font-size:12px;color:#666;margin-bottom:1.5rem;}
+    .special{background:#fffbeb;border:1px solid #fcd34d;border-radius:6px;padding:10px 14px;margin-bottom:1.5rem;font-size:13px;}
+    .section-title{font-size:16px;font-weight:700;margin:1.5rem 0 0.75rem;padding-bottom:6px;border-bottom:2px solid #1a1a1a;}
+    .gen-section{margin-bottom:1.5rem;}
+    .gen-section ul{margin:4px 0 4px 20px;padding:0;}
+    .gen-section li{margin:3px 0;}
+    .period{margin-bottom:1rem;padding-bottom:0.5rem;}
+    hr{border:none;border-top:1px solid #ddd;margin:1rem 0;}
+    .period-head{font-size:14px;font-weight:700;margin-bottom:4px;}
+    .ptime{font-weight:400;color:#666;font-size:13px;margin-left:6px;}
+    .course-tag{font-weight:400;color:#3b82f6;font-size:12px;margin-left:8px;}
+    .lesson-name{font-weight:600;font-size:13px;margin-bottom:6px;color:#333;}
+    .sublabel{font-size:11px;font-weight:700;color:#666;text-transform:uppercase;letter-spacing:.04em;margin:8px 0 3px;}
+    .rich{font-size:13px;line-height:1.6;}
+    .rich ul,.rich ol{margin:2px 0 2px 18px;padding:0;}
+    .rich li{margin:1px 0;}
+    .proof-bg{background:#f5f5f4;border-radius:4px;padding:8px 10px;}
+    .muted{color:#888;font-style:italic;font-size:13px;}
+    .img-section{margin-top:10px;}
+    .img-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px;}
+    .doc-img{width:240px;height:auto;border:1px solid #ddd;border-radius:4px;}
+    .note-lines{margin-top:2rem;}
+    .note-line{border-bottom:1px solid #ccc;height:32px;margin-bottom:0;}
+    @media print{body{padding:1rem;}@page{margin:1.5cm;}}
+  </style></head><body>
+  <h1>${data.dateFormatted}</h1>
+  <div class="subtitle">Ms. McCollum's Sub Plans — Thank you for subbing today!</div>
+  <div class="qbadge">Quarter ${data.quarter}</div>
+  ${data.specialNotes?`<div class="special"><strong>Special notes for today:</strong> ${data.specialNotes}</div>`:''}
+  <div class="section-title">General instructions</div>
+  <div class="gen-section"><ul>
+    <li>Meet students in the hallway, greet them, invite them in, and help supervise transitions.</li>
+    <li>Assist students with logging into devices and locating assignments on Canvas. Username and password = student ID number (lunch number). If prompted to change password, type the ID number 4 times.</li>
+    <li>Circuit the room and ensure students show proof of completing the assignment.</li>
+    <li><strong>Basic Rules:</strong> Follow Strength in ARMS rules. Students sit in assigned seats. Push in chairs, stand behind seats, wait for row to be called to exit. Headphones on hooks on the right side of the computer. No eating — closed water bottles only.</li>
+    <li><strong>Dismissal:</strong> Students stay in class until dismissed. Buses announced over intercom. After 3:15, remaining students go to dismissal location. Bus spreadsheet: <strong>https://bit.ly/ARMSbus3404</strong></li>
+    <li>Please leave Ms. McCollum a note about your day.</li>
+  </ul></div>
+  <div class="section-title">Period-by-period instructions</div>
+  ${periods}
+  <div class="note-lines">
+    <div class="sublabel">Notes from substitute</div>
+    ${Array(7).fill('<div class="note-line"></div>').join('')}
+  </div>
+  </body></html>`;
+}
+
+function esc(str){return(str||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+
+renderVaultNav();
+</script>
+</body>
+</html>
